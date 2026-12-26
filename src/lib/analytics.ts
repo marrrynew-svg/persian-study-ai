@@ -1,3 +1,4 @@
+import { studyDateKey } from "@/lib/performance";
 import { getSessionSeconds } from "@/lib/studySession";
 
 export type Session = any;
@@ -10,8 +11,7 @@ export const startOfDay = (d: Date) => {
 };
 
 export const dateKey = (d: Date | string) => {
-  const x = typeof d === "string" ? new Date(d) : d;
-  return x.toISOString().split("T")[0];
+  return studyDateKey(d);
 };
 
 export const filterByDate = (sessions: Session[], date: string) =>

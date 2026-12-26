@@ -19,6 +19,9 @@ export interface TimeSlot {
 }
 
 export interface SmartBlock {
+  id?: string;
+  status?: string;
+  done_minutes?: number;
   subject_input_id?: string;
   subject_name: string;
   topic?: string;
