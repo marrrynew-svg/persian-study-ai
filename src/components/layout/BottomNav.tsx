@@ -9,7 +9,7 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 glass-strong border-t border-border/50">
-      <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-1">
+      <div className="flex items-center justify-around h-16 max-w-3xl mx-auto px-1">
         {SECTIONS.map(({ key, path, icon: Icon, label }) => {
           const isActive = active.key === key;
           return (

@@ -1,3 +1,6 @@
+import { PlanPreviewDialog } from "@/components/plan/PlanPreviewDialog";
+import { PerformancePanel } from "@/components/performance/PerformancePanel";
+import { persianDate, studyDateKey } from "@/lib/performance";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +12,7 @@ import { WeekGrid } from "@/components/plan/v3/WeekGrid";
 import { SmartBlockCard } from "@/components/plan/v3/SmartBlockCard";
 import { toast } from "sonner";
 
-const isPastDate = (date?: string | null) => !!date && date < new Date().toISOString().slice(0, 10);
+const isPastDate = (date?: string | null) => !!date && date < studyDateKey();
 
 export default function SmartWeek() {
   const navigate = useNavigate();
@@ -37,16 +40,18 @@ export default function SmartWeek() {
 
   return (
     <AppLayout>
-      <div className="px-4 pt-5 pb-8 max-w-lg mx-auto space-y-4">
+      <PlanPreviewDialog build={build} />
+      <div className="px-4 pt-5 pb-8 max-w-5xl mx-auto space-y-4">
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold">برنامه هفتگی</h1>
-            <p className="text-xs text-muted-foreground">نمای گرید ۷ روزه با فازها</p>
+            <p className="text-xs text-muted-foreground">هدف‌ها، زمان آزاد و فرصت جبران هفته</p>
           </div>
           <Button size="sm" variant="outline" onClick={handleRebuild} disabled={build.isPending}>
             <RefreshCw className={`w-4 h-4 ml-1 ${build.isPending ? "animate-spin" : ""}`} /> بازسازی
           </Button>
         </header>
+        <PerformancePanel />
 
         {(!exam || isPastDate(exam.exam_date)) && (
           <Card className="p-6 text-center rounded-2xl space-y-3">
@@ -124,7 +129,7 @@ export default function SmartWeek() {
           return (
             <details key={d.id} className="bg-card rounded-2xl border border-border/40 p-3">
               <summary className="cursor-pointer flex justify-between items-center text-sm font-bold">
-                <span>{d.date}</span>
+                <span>{persianDate(d.date)}</span>
                 <span className="text-xs text-muted-foreground">{d.total_planned_minutes}′ · {blocks.length} بلوک</span>
               </summary>
               <div className="mt-3 space-y-2">

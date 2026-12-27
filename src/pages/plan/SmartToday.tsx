@@ -1,3 +1,6 @@
+import { PlanPreviewDialog } from "@/components/plan/PlanPreviewDialog";
+import { PerformancePanel } from "@/components/performance/PerformancePanel";
+import { persianDate, studyDateKey } from "@/lib/performance";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,13 +13,13 @@ import { DiagnosisCard } from "@/components/plan/v2/DiagnosisCard";
 import { SmartBlockCard } from "@/components/plan/v3/SmartBlockCard";
 import { DayTimeline } from "@/components/plan/v3/DayTimeline";
 
-const isPastDate = (date?: string | null) => !!date && date < new Date().toISOString().slice(0, 10);
+const isPastDate = (date?: string | null) => !!date && date < studyDateKey();
 
 function PhaseBadge({ phase }: { phase: string }) {
   const map: Record<string, { label: string; cls: string }> = {
-    foundation: { label: "فاز پایه", cls: "bg-blue-500/15 text-blue-600" },
-    mastery: { label: "فاز تسلط", cls: "bg-purple-500/15 text-purple-600" },
-    simulation: { label: "فاز شبیه‌ساز", cls: "bg-red-500/15 text-red-600" },
+    foundation: { label: "فاز پایه", cls: "bg-primary/10 text-primary" },
+    mastery: { label: "فاز تسلط", cls: "bg-success/10 text-success" },
+    simulation: { label: "فاز شبیه‌ساز", cls: "bg-warning/10 text-warning" },
   };
   const m = map[phase] || map.foundation;
   return <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${m.cls}`}>{m.label}</span>;
@@ -46,7 +49,8 @@ export default function SmartToday() {
   if (!isLoading && (!exam || isPastDate(exam.exam_date))) {
     return (
       <AppLayout>
-        <div className="px-4 pt-10 max-w-md mx-auto text-center space-y-4">
+        <PlanPreviewDialog build={build} />
+      <div className="px-4 pt-10 max-w-md mx-auto text-center space-y-4">
           <Sparkles className="w-12 h-12 mx-auto text-primary" />
           <h2 className="text-xl font-bold">{exam ? "تاریخ آزمونت گذشته" : "برنامه هوشمندت آماده نیست"}</h2>
           <p className="text-sm text-muted-foreground">تاریخ هدف و اطلاعاتت رو به‌روز کن تا برنامه روزانه و هفتگی دقیق ساخته بشه.</p>
@@ -68,7 +72,8 @@ export default function SmartToday() {
 
   return (
     <AppLayout>
-      <div className="px-4 pt-5 pb-8 max-w-lg mx-auto space-y-4">
+      <PlanPreviewDialog build={build} />
+      <div className="px-4 pt-5 pb-8 max-w-5xl mx-auto space-y-4">
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold">برنامه امروز</h1>
@@ -78,6 +83,7 @@ export default function SmartToday() {
             <RefreshCw className={`w-4 h-4 ml-1 ${build.isPending ? "animate-spin" : ""}`} /> بازسازی هوشمند
           </Button>
         </header>
+        <PerformancePanel />
 
         {day && (
           <Card className="p-3 rounded-2xl bg-gradient-to-l from-primary/10 to-accent/10 border-primary/20">
@@ -86,10 +92,10 @@ export default function SmartToday() {
                 <div className="flex items-center gap-2 mb-1">
                   <PhaseBadge phase={day.phase} />
                   {day.is_simulation_day && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/15 text-red-600 font-bold">شبیه‌ساز</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning/10 text-warning font-bold">شبیه‌ساز</span>
                   )}
                   {day.is_recovery_day && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 font-bold">ریکاوری</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-bold">ریکاوری</span>
                   )}
                 </div>
                 <div className="text-sm font-bold flex items-center gap-1">
@@ -98,7 +104,7 @@ export default function SmartToday() {
               </div>
               <div className="text-center">
                 <div className="flex items-center gap-1 text-xs font-bold">
-                  <Flame className="w-3.5 h-3.5 text-orange-500" />
+                  <Flame className="w-3.5 h-3.5 text-warning" />
                   {Math.round((day.heat_score || 0) * 100)}٪
                 </div>
                 <div className="text-[10px] text-muted-foreground">شدت</div>

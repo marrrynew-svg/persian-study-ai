@@ -93,6 +93,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/auth" element={user ? <Navigate to="/" replace /> : <Auth />} />
       <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+      <Route path="/index" element={<Navigate to="/" replace />} />
       <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/subjects" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
       <Route path="/timer" element={<ProtectedRoute><TimerPage /></ProtectedRoute>} />
@@ -123,34 +124,34 @@ function AppRoutes() {
       <Route path="/plan/coach" element={<ProtectedRoute><PlanCoach /></ProtectedRoute>} />
 
       {/* Plan section */}
-      <Route path="/reviews" element={<ProtectedRoute><Reviews /></ProtectedRoute>} />
-      <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
-      <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
+      <Route path="/reviews" element={<ProtectedRoute><Navigate to="/plan/today" replace /></ProtectedRoute>} />
+      <Route path="/calendar" element={<ProtectedRoute><Navigate to="/plan/month" replace /></ProtectedRoute>} />
+      <Route path="/timeline" element={<ProtectedRoute><Navigate to="/plan/today" replace /></ProtectedRoute>} />
 
       {/* Study section */}
-      <Route path="/flashcards" element={<ProtectedRoute><Flashcards /></ProtectedRoute>} />
-      <Route path="/active-recall" element={<ProtectedRoute><ActiveRecall /></ProtectedRoute>} />
-      <Route path="/scanner" element={<ProtectedRoute><Scanner /></ProtectedRoute>} />
+      <Route path="/flashcards" element={<ProtectedRoute><Navigate to="/notes" replace /></ProtectedRoute>} />
+      <Route path="/active-recall" element={<ProtectedRoute><Navigate to="/advisor" replace /></ProtectedRoute>} />
+      <Route path="/scanner" element={<ProtectedRoute><Navigate to="/notes" replace /></ProtectedRoute>} />
       <Route path="/sessions" element={<ProtectedRoute><Sessions /></ProtectedRoute>} />
 
       {/* Journey section */}
-      <Route path="/skill-tree" element={<ProtectedRoute><SkillTree /></ProtectedRoute>} />
-      <Route path="/milestones" element={<ProtectedRoute><Milestones /></ProtectedRoute>} />
-      <Route path="/achievements" element={<ProtectedRoute><Achievements /></ProtectedRoute>} />
+      <Route path="/skill-tree" element={<ProtectedRoute><Navigate to="/roadmap" replace /></ProtectedRoute>} />
+      <Route path="/milestones" element={<ProtectedRoute><Navigate to="/roadmap" replace /></ProtectedRoute>} />
+      <Route path="/achievements" element={<ProtectedRoute><Navigate to="/roadmap" replace /></ProtectedRoute>} />
 
       {/* Me section */}
-      <Route path="/dreams" element={<ProtectedRoute><Dreams /></ProtectedRoute>} />
-      <Route path="/letters" element={<ProtectedRoute><Letters /></ProtectedRoute>} />
+      <Route path="/dreams" element={<ProtectedRoute><Navigate to="/profile" replace /></ProtectedRoute>} />
+      <Route path="/letters" element={<ProtectedRoute><Navigate to="/notes" replace /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
 
       {/* Coach section */}
-      <Route path="/coach/today" element={<ProtectedRoute><CoachToday /></ProtectedRoute>} />
-      <Route path="/coach/week" element={<ProtectedRoute><CoachWeek /></ProtectedRoute>} />
-      <Route path="/coach/suggest" element={<ProtectedRoute><CoachSuggest /></ProtectedRoute>} />
-      <Route path="/coach/weak" element={<ProtectedRoute><CoachWeak /></ProtectedRoute>} />
-      <Route path="/coach/tomorrow" element={<ProtectedRoute><CoachTomorrow /></ProtectedRoute>} />
-      <Route path="/coach/quick-review" element={<ProtectedRoute><CoachQuickReview /></ProtectedRoute>} />
-      <Route path="/coach/feynman" element={<ProtectedRoute><CoachFeynman /></ProtectedRoute>} />
+      <Route path="/coach/today" element={<ProtectedRoute><Navigate to="/advisor" replace /></ProtectedRoute>} />
+      <Route path="/coach/week" element={<ProtectedRoute><Navigate to="/advisor" replace /></ProtectedRoute>} />
+      <Route path="/coach/suggest" element={<ProtectedRoute><Navigate to="/advisor" replace /></ProtectedRoute>} />
+      <Route path="/coach/weak" element={<ProtectedRoute><Navigate to="/advisor" replace /></ProtectedRoute>} />
+      <Route path="/coach/tomorrow" element={<ProtectedRoute><Navigate to="/plan/today" replace /></ProtectedRoute>} />
+      <Route path="/coach/quick-review" element={<ProtectedRoute><Navigate to="/advisor" replace /></ProtectedRoute>} />
+      <Route path="/coach/feynman" element={<ProtectedRoute><Navigate to="/advisor" replace /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>

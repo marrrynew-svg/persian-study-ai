@@ -5,17 +5,17 @@ import { useAuth } from "@/contexts/AuthContext";
 export function useAIConversations(limit = 30) {
   const { user } = useAuth();
   return useQuery({
-    queryKey: ["ai_conversations", user?.id],
+    queryKey: ["ai_conversations", user?.id, limit],
     queryFn: async () => {
       if (!user) return [];
       const { data, error } = await supabase
         .from("ai_conversations" as any)
         .select("*")
         .eq("user_id", user.id)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(limit);
       if (error) throw error;
-      return (data || []) as any[];
+      return (data || []).reverse() as any[];
     },
     enabled: !!user,
   });

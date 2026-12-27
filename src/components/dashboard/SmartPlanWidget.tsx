@@ -2,11 +2,12 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Sparkles, ArrowLeft, CheckCircle2 } from "lucide-react";
-import { useTodaySmartPlan, useActiveExamSetup } from "@/hooks/usePlanV2";
+import { useActiveExamSetup } from "@/hooks/usePlanV2";
+import { useDailyV3 } from "@/hooks/usePlanV3";
 
 export function SmartPlanWidget() {
   const { data: exam } = useActiveExamSetup();
-  const { data: today } = useTodaySmartPlan();
+  const { data: today } = useDailyV3();
 
   if (!exam) {
     return (
@@ -32,7 +33,7 @@ export function SmartPlanWidget() {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
-          <h3 className="font-bold text-sm">امروز باید بخوانی</h3>
+          <h3 className="font-bold text-sm">کار بعدی امروز</h3>
         </div>
         <Link to="/plan/today" className="text-xs text-primary">همه <ArrowLeft className="w-3 h-3 inline" /></Link>
       </div>
@@ -43,7 +44,7 @@ export function SmartPlanWidget() {
           {blocks.slice(0, 4).map((b: any) => (
             <div key={b.id} className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                {b.status === "done" ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> : <span className="w-2 h-2 rounded-full bg-primary" />}
+                {b.status === "done" ? <CheckCircle2 className="w-3.5 h-3.5 text-success" /> : <span className="w-2 h-2 rounded-full bg-primary" />}
                 <span className={b.status === "done" ? "line-through text-muted-foreground" : ""}>
                   {b.subject_name}
                 </span>

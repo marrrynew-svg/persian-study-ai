@@ -36,7 +36,9 @@ export function useStudySessions(days = 7) {
     if (!user) return;
     const refresh = () => {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
     };
     const channel = supabase
       .channel(`study-sessions-${user.id}-${Math.random().toString(36).slice(2, 8)}`)
@@ -176,7 +178,9 @@ export function useSaveSession() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["weekly_challenges"] });
       qc.invalidateQueries({ queryKey: ["roadmap_nodes"] });
       dispatchAIContextRefresh("session_saved");
@@ -232,7 +236,9 @@ export function useUpdateSession() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       dispatchAIContextRefresh("session_edited");
     },
   });
@@ -254,8 +260,10 @@ export function useDeleteSession() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["study_sessions_deleted"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       dispatchAIContextRefresh("session_deleted");
     },
   });
@@ -277,6 +285,7 @@ export function useRestoreSession() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["study_sessions_deleted"] });
       dispatchAIContextRefresh("session_restored");
     },
@@ -315,7 +324,9 @@ export function useDuplicateSession() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
+      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       dispatchAIContextRefresh("session_duplicated");
     },
   });

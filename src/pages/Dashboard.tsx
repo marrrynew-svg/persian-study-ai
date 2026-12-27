@@ -34,6 +34,7 @@ import { InteractiveCalendar } from "@/components/dashboard/InteractiveCalendar"
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { QuickNotes } from "@/components/dashboard/QuickNotes";
 import { TodayTasks } from "@/components/dashboard/TodayTasks";
+import { PerformancePanel } from "@/components/performance/PerformancePanel";
 import { SmartPlanWidget } from "@/components/dashboard/SmartPlanWidget";
 
 export default function Dashboard() {
@@ -81,7 +82,7 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="px-4 pt-6 pb-4 max-w-lg mx-auto space-y-4">
+      <div className="app-page space-y-5">
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
           <div>
@@ -98,6 +99,8 @@ export default function Dashboard() {
           </div>
         </motion.div>
 
+        <SmartPlanWidget />
+        <PerformancePanel />
         {/* XP Level Bar */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
           <Card className="glass rounded-2xl p-3">
@@ -202,7 +205,7 @@ export default function Dashboard() {
 
         {/* Smart Plan v2 */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.295 }}>
-          <SmartPlanWidget />
+          
         </motion.div>
 
         {/* Today's tasks */}
