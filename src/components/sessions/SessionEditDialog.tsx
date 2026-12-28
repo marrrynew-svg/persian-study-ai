@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useUpdateSession } from "@/hooks/useStudySessions";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useToast } from "@/hooks/use-toast";
-import { getSessionMinutes } from "@/lib/studySession";
+import { getSessionSeconds, getSessionMinutes } from "@/lib/studySession";
 
 interface Props {
   session: any;
@@ -36,7 +36,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
 
   const [subjectId, setSubjectId] = useState<string>(session?.subject_id || "");
   const [startedAt, setStartedAt] = useState(toLocalInput(session?.started_at));
-  const [minutes, setMinutes] = useState<number>(getSessionMinutes(session) || 25);
+  const [minutes, setMinutes] = useState<number>(getSessionSeconds(session) / 60 || 1 / 60);
   const [sessionType, setSessionType] = useState<string>(session?.session_type || "timer");
   const [quality, setQuality] = useState<string>(session?.quality || "good");
   const [notes, setNotes] = useState<string>(session?.notes || "");
@@ -45,7 +45,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
     if (!session) return;
     setSubjectId(session.subject_id || "");
     setStartedAt(toLocalInput(session.started_at));
-    setMinutes(getSessionMinutes(session) || 25);
+    setMinutes(getSessionSeconds(session) / 60 || 1 / 60);
     setSessionType(session.session_type || "timer");
     setQuality(session.quality || "good");
     setNotes(session.notes || "");
@@ -53,9 +53,10 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
 
   const handleSave = async () => {
     if (!session) return;
-    const startISO = new Date(startedAt).toISOString();
-    const endISO = new Date(new Date(startedAt).getTime() + minutes * 60000).toISOString();
     try {
+      if(!Number.isFinite(minutes) || minutes < 1/60 || !Number.isFinite(new Date(startedAt).getTime())) throw new Error("زمان و مدت معتبر وارد کن.");
+      const startISO = new Date(startedAt).toISOString();
+      const endISO = new Date(new Date(startedAt).getTime() + Math.round(minutes * 60) * 1000).toISOString();
       await update.mutateAsync({
         id: session.id,
         before: {
@@ -70,8 +71,9 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
           subject_id: subjectId || null,
           started_at: startISO,
           ended_at: endISO,
-          duration_minutes: minutes,
-          session_type: sessionType,
+          duration_seconds: Math.round(minutes * 60),
+          duration_minutes: Math.ceil(minutes),
+          session_type: ["pomodoro", "focus", "custom"].includes(sessionType) ? sessionType : "custom",
           quality,
           notes,
         },
@@ -108,7 +110,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">مدت (دقیقه)</label>
-              <Input type="number" min={1} value={minutes} onChange={(e) => setMinutes(Math.max(1, Number(e.target.value)))} className="rounded-xl" />
+              <Input type="number" min={1/60} step={1/60} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">

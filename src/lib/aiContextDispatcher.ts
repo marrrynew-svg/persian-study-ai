@@ -1,77 +1,20 @@
-// Central event dispatcher: every meaningful user action triggers a debounced
-// AI context refresh on the server. The result is cached locally for instant UI.
-import { supabase } from "@/integrations/supabase/client";
-
-export type StructuredUserProfile = {
-  goalClarityScore: number;
-  riskLevel: "low" | "medium" | "high";
-  weakSubjects: { id: string; name: string; strength: number }[];
-  strongSubjects: { id: string; name: string; strength: number }[];
-  estimatedSuccessProbability: number;
-  recommendedDailyHours: number;
-  cognitivePattern: string;
-  focusWindow: string;
-  daysLeft: number | null;
-  burnoutRisk: number;
-  motivationScore: number;
-  consistencyScore: number;
-  overdueTasks: number;
-  taskCompletionRate: number;
-  weekStudySeconds: number;
-  weekStudyDays: number;
-  computedAt: string;
-};
-
-const CACHE_KEY = "ai-user-profile-cache";
-let pending: number | null = null;
-let lastRunAt = 0;
-const MIN_INTERVAL_MS = 8000; // throttle server calls
-
-const listeners = new Set<(p: StructuredUserProfile | null) => void>();
-
-export function subscribeUserProfile(fn: (p: StructuredUserProfile | null) => void) {
-  listeners.add(fn);
-  fn(getCachedUserProfile());
-  return () => listeners.delete(fn);
+import { supabase } from '@/integrations/supabase/client';
+import type { PerformanceSummary } from '@/lib/performance';
+export type StructuredUserProfile={computedAt:string;performance:PerformanceSummary;weekStudySeconds:number;weekStudyDays:number;consistencyScore:number;recommendedDailyHours:number|null;focusWindow:string;estimatedSuccessProbability:null;burnoutRisk:null;motivationScore:null};
+let pending:ReturnType<typeof setTimeout>|null=null,lastRunAt=0,currentOwner:string|null=null,cached:StructuredUserProfile|null=null;
+const listeners=new Set<(p:StructuredUserProfile|null)=>void>();
+export function subscribeUserProfile(fn:(p:StructuredUserProfile|null)=>void){listeners.add(fn);fn(cached);return()=>{listeners.delete(fn);};}
+export function getCachedUserProfile(){return cached;}
+export function clearAIContextCache(){if(pending)clearTimeout(pending);pending=null;currentOwner=null;cached=null;localStorage.removeItem('ai-user-profile-cache');listeners.forEach(fn=>fn(null));}
+async function runRefresh(){
+ pending=null;lastRunAt=Date.now();
+ const {data:auth}=await supabase.auth.getSession();const owner=auth.session?.user.id;
+ if(!owner){clearAIContextCache();return;}
+ if(currentOwner!==owner){cached=null;currentOwner=owner;}
+ try{const {data,error}=await supabase.functions.invoke('refresh-ai-context');if(error)throw error;
+ const {data:after}=await supabase.auth.getSession();if(after.session?.user.id!==owner)return;
+ if(data?.userProfile){cached=data.userProfile;listeners.forEach(fn=>fn(cached));}}
+ catch{cached=null;listeners.forEach(fn=>fn(null));}
 }
-
-export function getCachedUserProfile(): StructuredUserProfile | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as StructuredUserProfile) : null;
-  } catch { return null; }
-}
-
-async function runRefresh() {
-  pending = null;
-  lastRunAt = Date.now();
-  try {
-    const { data, error } = await supabase.functions.invoke("refresh-ai-context");
-    if (error) throw error;
-    const userProfile = (data as any)?.userProfile as StructuredUserProfile | undefined;
-    if (userProfile) {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(userProfile));
-      listeners.forEach((fn) => fn(userProfile));
-    }
-  } catch (e) {
-    console.warn("[ai-context] refresh failed", e);
-  }
-}
-
-/**
- * Dispatch a user-activity event that should refresh AI context.
- * Debounced so a burst of timer ticks / task toggles only fires one call.
- */
-export function dispatchAIContextRefresh(reason: string = "event") {
-  if (typeof window === "undefined") return;
-  console.info("[ai-context] event:", reason);
-  if (pending) window.clearTimeout(pending);
-  const wait = Math.max(1500, MIN_INTERVAL_MS - (Date.now() - lastRunAt));
-  pending = window.setTimeout(runRefresh, wait);
-}
-
-/** Force a refresh now (used at app boot / login). */
-export function forceAIContextRefresh() {
-  if (pending) { window.clearTimeout(pending); pending = null; }
-  return runRefresh();
-}
+export function dispatchAIContextRefresh(_reason='event'){if(typeof window==='undefined')return;if(pending)clearTimeout(pending);pending=setTimeout(runRefresh,Math.max(1500,8000-(Date.now()-lastRunAt)));}
+export function forceAIContextRefresh(){if(pending)clearTimeout(pending);return runRefresh();}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,11 @@ import { runAnalysis } from "@/lib/planino/v2/pressureModel";
 import { DiagnosisCard } from "@/components/plan/v2/DiagnosisCard";
 import { useFinalizeWizard, useWizardState, useSaveWizardState } from "@/hooks/usePlanV2";
 import type { StudyStyleExt, Chronotype, LearningPref, ReviewPref, PlanIntensity } from "@/lib/planino/v3/types";
+import { useAuth } from "@/contexts/AuthContext";
+import { preparePlanDraft, activatePlanDraft, type PlanDraft } from "@/lib/planDraft";
+import { PlanPreviewDialog } from "@/components/plan/PlanPreviewDialog";
+import { useBuildPlanV3 } from "@/hooks/usePlanV3";
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
 const LEVELS: { key: LevelKey; label: string }[] = [
@@ -45,9 +50,9 @@ const DEFAULT_EXT: StudyStyleExt = {
 
 const STEPS_META = [
   { icon: Target, label: "هدف و آزمون" },
-  { icon: Sun, label: "کرونوتایپ و انرژی" },
+  { icon: Sun, label: "ریتم و انرژی" },
   { icon: Coffee, label: "مسئولیت‌ها" },
-  { icon: Brain, label: "روانشناسی یادگیری" },
+  { icon: Brain, label: "شیوه یادگیری" },
   { icon: Zap, label: "نقشه دروس" },
   { icon: Sparkles, label: "استراتژی" },
   { icon: Moon, label: "تحلیل نهایی" },
@@ -57,7 +62,13 @@ const TOTAL = STEPS_META.length;
 export default function SmartWizard() {
   const navigate = useNavigate();
   const finalize = useFinalizeWizard();
-  const { data: saved } = useWizardState();
+  const {user}=useAuth();
+  const build=useBuildPlanV3();
+  const [wizardDraft,setWizardDraft]=useState<PlanDraft|null>(null);
+  const [preparing,setPreparing]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const hydrated=useRef(false);
+  const { data: saved, isLoading: loadingSaved, error: savedError } = useWizardState();
   const saveState = useSaveWizardState();
 
   const [step, setStep] = useState(0);
@@ -67,6 +78,8 @@ export default function SmartWizard() {
   const [ext, setExt] = useState<StudyStyleExt>(DEFAULT_EXT);
 
   useEffect(() => {
+    if (hydrated.current || loadingSaved || savedError) return;
+    hydrated.current=true;
     if (saved?.answers) {
       const a = saved.answers as any;
       if (a.exam) setExam(a.exam);
@@ -75,12 +88,14 @@ export default function SmartWizard() {
       if (a.styleExt) setExt({ ...DEFAULT_EXT, ...a.styleExt });
       if (typeof saved.current_step === "number" && !saved.completed) setStep(Math.min(saved.current_step, TOTAL - 1));
     }
-  }, [saved]);
+  }, [saved,loadingSaved,savedError]);
 
   useEffect(() => {
-    saveState.mutate({ current_step: step, answers: { exam, subjects, style, styleExt: ext } });
+    if(!hydrated.current || loadingSaved || savedError) return;
+    const timer=setTimeout(()=>saveState.mutate({ current_step: step, answers: { exam, subjects, style, styleExt: ext } }),800);
+    return ()=>clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  }, [step,exam,subjects,style,ext,loadingSaved,savedError]);
 
   const previewAnalysis = exam.exam_date && subjects.length ? runAnalysis(exam, subjects, style) : null;
   const StepIcon = STEPS_META[step].icon;
@@ -90,6 +105,7 @@ export default function SmartWizard() {
 
   return (
     <AppLayout>
+      <PlanPreviewDialog build={{...build,draft:wizardDraft,cancelDraft:()=>setWizardDraft(null),save:{...build.save,isPending:saving,error:build.save.error,mutate:async()=>{if(!wizardDraft)return;setSaving(true);try{await activatePlanDraft(wizardDraft);setWizardDraft(null);navigate("/plan/today");}catch(e){toast.error(e instanceof Error?e.message:"ذخیره نشد");}finally{setSaving(false);}}}}} />
       <div className="px-4 pt-5 pb-8 max-w-lg mx-auto space-y-4" dir="rtl">
         <header>
           <h1 className="text-xl font-bold flex items-center gap-2">
@@ -145,13 +161,13 @@ export default function SmartWizard() {
               <div><Label>خواب واقعی</Label><Input type="time" value={style.sleep_time} onChange={(e) => setStyle({ ...style, sleep_time: e.target.value })} /></div>
             </div>
             <div className="space-y-2">
-              <Label>کرونوتایپ (تیپ زمانی)</Label>
+              <Label>چه زمانی راحت‌تر مطالعه می‌کنی؟</Label>
               <div className="grid grid-cols-2 gap-2">
                 {(["morning_lark","afternoon","night_owl","flexible"] as Chronotype[]).map((c) => (
-                  <button key={c} onClick={() => setExt({ ...ext, chronotype: c })}
+                  <Button variant="outline" key={c} onClick={() => setExt({ ...ext, chronotype: c })}
                     className={`text-xs py-2 rounded-xl border ${ext.chronotype === c ? "bg-primary/15 border-primary" : "bg-muted/30 border-border"}`}>
                     {c === "morning_lark" ? "🌅 چکاوک صبح" : c === "afternoon" ? "☀️ نیمروزی" : c === "night_owl" ? "🌙 جغد شب" : "🔀 منعطف"}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -161,13 +177,13 @@ export default function SmartWizard() {
                 {[{k:"morning",l:"🌅 صبح ۷-۱۱"},{k:"afternoon",l:"☀️ ظهر ۱۳-۱۷"},{k:"evening",l:"🌆 عصر ۱۸-۲۲"},{k:"late_night",l:"🌙 نیمه‌شب"}].map((p) => {
                   const on = (ext.energy_peaks || []).includes(p.k);
                   return (
-                    <button key={p.k} onClick={() => {
+                    <Button variant="outline" key={p.k} onClick={() => {
                       const cur = new Set(ext.energy_peaks || []);
                       on ? cur.delete(p.k) : cur.add(p.k);
                       setExt({ ...ext, energy_peaks: Array.from(cur) });
                     }} className={`text-xs py-2 rounded-xl border ${on ? "bg-accent/20 border-accent" : "bg-muted/30 border-border"}`}>
                       {p.l}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -204,10 +220,10 @@ export default function SmartWizard() {
               <Label>یادگیری بهتر با</Label>
               <div className="grid grid-cols-4 gap-1">
                 {([{k:"visual",l:"👁️ بصری"},{k:"audio",l:"🎧 شنیداری"},{k:"kinesthetic",l:"✋ عملی"},{k:"reading",l:"📖 خواندنی"}] as {k:LearningPref;l:string}[]).map((o) => (
-                  <button key={o.k} onClick={() => setExt({ ...ext, learning_pref: o.k })}
+                  <Button variant="outline" key={o.k} onClick={() => setExt({ ...ext, learning_pref: o.k })}
                     className={`text-[11px] py-2 rounded-lg border ${ext.learning_pref === o.k ? "bg-primary/15 border-primary" : "bg-muted/30 border-border"}`}>
                     {o.l}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -215,16 +231,16 @@ export default function SmartWizard() {
               <Label>سبک مرور ترجیحی</Label>
               <div className="grid grid-cols-4 gap-1">
                 {([{k:"flashcards",l:"🃏 فلش"},{k:"tests",l:"📝 تست"},{k:"summary",l:"📔 خلاصه"},{k:"teach_back",l:"🗣️ تدریس"}] as {k:ReviewPref;l:string}[]).map((o) => (
-                  <button key={o.k} onClick={() => setExt({ ...ext, review_pref: o.k })}
+                  <Button variant="outline" key={o.k} onClick={() => setExt({ ...ext, review_pref: o.k })}
                     className={`text-[11px] py-2 rounded-lg border ${ext.review_pref === o.k ? "bg-accent/20 border-accent" : "bg-muted/30 border-border"}`}>
                     {o.l}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
             <ScaleSlider label="تحمل فشار" value={ext.stress_tolerance || 6} onChange={(v) => setExt({ ...ext, stress_tolerance: v })} lo="کم" hi="زیاد" />
             <ScaleSlider label="سطح انگیزه فعلی" value={ext.motivation_level || 7} onChange={(v) => setExt({ ...ext, motivation_level: v })} lo="پایین" hi="بالا" />
-            <ScaleSlider label="ریکاوری بعد شکست" value={ext.failure_recovery || 6} onChange={(v) => setExt({ ...ext, failure_recovery: v })} lo="کند" hi="سریع" />
+            <ScaleSlider label="برگشت به روال بعد از روز سخت" value={ext.failure_recovery || 6} onChange={(v) => setExt({ ...ext, failure_recovery: v })} lo="کند" hi="سریع" />
           </Card>
         )}
 
@@ -238,7 +254,7 @@ export default function SmartWizard() {
                     onChange={(e) => updateSubject(idx, { subject_name: e.target.value })} placeholder="نام درس" />
                   {subjects.length > 1 && (
                     <Button size="icon" variant="ghost" onClick={() => setSubjects(subjects.filter((_, i) => i !== idx))}>
-                      <Trash2 className="w-4 h-4 text-red-500" />
+                      <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>
                   )}
                 </div>
@@ -254,10 +270,10 @@ export default function SmartWizard() {
                   <Label className="text-xs">سطح فعلی</Label>
                   <div className="grid grid-cols-5 gap-1">
                     {LEVELS.map((l) => (
-                      <button key={l.key} onClick={() => updateSubject(idx, { current_level: l.key })}
+                      <Button variant="outline" key={l.key} onClick={() => updateSubject(idx, { current_level: l.key })}
                         className={`text-[10px] py-1.5 rounded-lg border ${s.current_level === l.key ? "bg-primary text-primary-foreground border-primary" : "bg-muted/40 border-border"}`}>
                         {l.label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -284,10 +300,10 @@ export default function SmartWizard() {
               <Label>شدت برنامه</Label>
               <div className="grid grid-cols-3 gap-2">
                 {(["intense","balanced","relaxed"] as PlanIntensity[]).map((p) => (
-                  <button key={p} onClick={() => setExt({ ...ext, plan_intensity: p })}
+                  <Button variant="outline" key={p} onClick={() => setExt({ ...ext, plan_intensity: p })}
                     className={`text-xs py-2 rounded-xl border ${ext.plan_intensity === p ? "bg-primary/15 border-primary" : "bg-muted/30 border-border"}`}>
                     {p === "intense" ? "🔥 فشرده" : p === "balanced" ? "⚖️ متعادل" : "🌱 آرام"}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -337,7 +353,7 @@ export default function SmartWizard() {
               </div>
             </Card>
             <Card className="p-4 rounded-2xl bg-gradient-to-l from-primary/10 to-accent/10 border-primary/20">
-              <div className="text-xs font-bold mb-1">پروفایل شخصیت مطالعه</div>
+              <div className="text-xs font-bold mb-1">خلاصه ترجیح‌های مطالعه</div>
               <div className="text-[11px] text-muted-foreground leading-relaxed">
                 کرونوتایپ <b className="text-primary">{ext.chronotype}</b> · انگیزه {ext.motivation_level}/10 · تحمل فشار {ext.stress_tolerance}/10 ·
                 برنامه‌ی <b>{ext.plan_intensity}</b> · نسبت {ext.study_test_review_ratio?.study}/{ext.study_test_review_ratio?.test}/{ext.study_test_review_ratio?.review} ·
@@ -359,12 +375,14 @@ export default function SmartWizard() {
             </Button>
           )}
           {step === TOTAL - 1 && (
-            <Button className="flex-1 gradient-primary text-primary-foreground" disabled={finalize.isPending}
+            <Button className="flex-1 gradient-primary text-primary-foreground" disabled={preparing || loadingSaved || !!savedError}
               onClick={async () => {
-                await finalize.mutateAsync({ exam, subjects, style, ext });
-                navigate("/plan/today");
+                if(!user)return;setPreparing(true);
+                try{setWizardDraft(await preparePlanDraft(user.id,30,{exam,subjects,style,ext}));}
+                catch(e){toast.error(e instanceof Error?e.message:"پیشنهاد ساخته نشد");}
+                finally{setPreparing(false);}
               }}>
-              ساخت برنامه هوشمند ✨
+              پیش‌نمایش برنامه هوشمند
             </Button>
           )}
         </div>
@@ -377,7 +395,7 @@ function NumField({ label, value, onChange, step = 1 }: { label: string; value: 
   return (
     <div className="space-y-1">
       <Label className="text-xs">{label}</Label>
-      <Input type="number" value={value} step={step} onChange={(e) => onChange(Number(e.target.value) || 0)} />
+      <Input type="number" value={value} step={step} onChange={(e) => onChange(Math.max(0,Number(e.target.value) || 0))} />
     </div>
   );
 }
@@ -422,9 +440,9 @@ function RatioSlider({ ratio, onChange }: { ratio: { study: number; test: number
         </div>
       ))}
       <div className="h-2 rounded-full overflow-hidden flex">
-        <div className="bg-blue-500" style={{ width: `${ratio.study}%` }} />
-        <div className="bg-orange-500" style={{ width: `${ratio.test}%` }} />
-        <div className="bg-emerald-500" style={{ width: `${ratio.review}%` }} />
+        <div className="bg-primary" style={{ width: `${ratio.study}%` }} />
+        <div className="bg-warning" style={{ width: `${ratio.test}%` }} />
+        <div className="bg-success" style={{ width: `${ratio.review}%` }} />
       </div>
     </div>
   );

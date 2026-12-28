@@ -38,7 +38,6 @@ export function useStudySessions(days = 7) {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
       qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
-      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
     };
     const channel = supabase
       .channel(`study-sessions-${user.id}-${Math.random().toString(36).slice(2, 8)}`)
@@ -180,7 +179,6 @@ export function useSaveSession() {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
       qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
-      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["weekly_challenges"] });
       qc.invalidateQueries({ queryKey: ["roadmap_nodes"] });
       dispatchAIContextRefresh("session_saved");
@@ -211,7 +209,8 @@ export function useUpdateSession() {
       if (!user) throw new Error("Not authenticated");
       const next: any = { ...patch, edited_at: new Date().toISOString() };
       if (patch.started_at && patch.ended_at) {
-        const sec = Math.max(0, Math.round((new Date(patch.ended_at).getTime() - new Date(patch.started_at).getTime()) / 1000));
+        const sec = typeof patch.duration_seconds === "number" ? Math.round(patch.duration_seconds) : Math.round((new Date(patch.ended_at).getTime() - new Date(patch.started_at).getTime()) / 1000);
+        if (!Number.isFinite(sec) || sec < 1) throw new Error("مدت جلسه باید حداقل یک ثانیه باشه");
         next.duration_seconds = sec;
         next.duration_minutes = Math.ceil(sec / 60);
       } else if (typeof patch.duration_minutes === "number") {
@@ -238,7 +237,6 @@ export function useUpdateSession() {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
       qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
-      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       dispatchAIContextRefresh("session_edited");
     },
   });
@@ -263,7 +261,6 @@ export function useDeleteSession() {
       qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["study_sessions_deleted"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
-      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       dispatchAIContextRefresh("session_deleted");
     },
   });
@@ -326,7 +323,6 @@ export function useDuplicateSession() {
       qc.invalidateQueries({ queryKey: ["study_sessions"] });
       qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       qc.invalidateQueries({ queryKey: ["user_xp"] });
-      qc.invalidateQueries({ queryKey: ["performance_plan_days"] });
       dispatchAIContextRefresh("session_duplicated");
     },
   });

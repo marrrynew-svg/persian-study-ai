@@ -1,5 +1,5 @@
 import {
-  Home, Calendar, BookOpen, Brain, Map, User,
+  Home, Calendar, BookOpen, Brain, Map, User, Target,
   CalendarDays, CalendarRange, Repeat, ListChecks, Clock,
   Timer, Layers, Sparkles, ScanLine, History,
   MessageSquare, BarChart3, TrendingUp, Lightbulb, AlertTriangle, CalendarClock, Zap, GraduationCap,

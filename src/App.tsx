@@ -50,7 +50,7 @@ import PlanCoach from "./pages/plan/PlanCoach";
 import PlanCommand from "./pages/plan/PlanCommand";
 import { useStudySessionQueueSync } from "@/hooks/useStudySessions";
 import { useEffect } from "react";
-import { forceAIContextRefresh } from "@/lib/aiContextDispatcher";
+import { forceAIContextRefresh, clearAIContextCache } from "@/lib/aiContextDispatcher";
 
 const queryClient = new QueryClient();
 
@@ -74,7 +74,7 @@ function AppRoutes() {
   useStudySessionQueueSync();
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { clearAIContextCache(); return; }
     forceAIContextRefresh();
     const onVisible = () => { if (document.visibilityState === "visible") forceAIContextRefresh(); };
     document.addEventListener("visibilitychange", onVisible);
