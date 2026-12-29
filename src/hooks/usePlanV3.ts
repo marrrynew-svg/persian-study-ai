@@ -93,10 +93,13 @@ export function useApplyPlanChange() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { blockId: string; patch: Record<string, any> }) => {
+    mutationFn: async (input: { blockId: string; patch: Record<string, any>; expectedUpdatedAt?: string }) => {
       if(!user) throw new Error("لطفاً وارد شو");
-      const { error } = await sb.from("plan_block_v2").update(input.patch).eq("id", input.blockId).eq("user_id", user.id);
-      if (error) throw error;
+      let query=sb.from("plan_block_v2").update(input.patch).eq("id", input.blockId).eq("user_id", user.id);
+      if(input.expectedUpdatedAt)query=query.eq("updated_at",input.expectedUpdatedAt);
+      const {data,error}=await query.select("id").maybeSingle();
+      if(error)throw new Error(error.message?.includes("TIME_CONFLICT")?"این زمان با بخش دیگری تداخل داره.":error.message);
+      if(!data)throw new Error("این بخش تغییر کرده؛ اطلاعات رو تازه کن.");
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["plan_daily_v3"] });

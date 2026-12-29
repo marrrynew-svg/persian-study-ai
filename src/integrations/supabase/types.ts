@@ -1005,6 +1005,7 @@ export type Database = {
           exam_type: string
           id: string
           is_active: boolean
+          plan_revision: number
           updated_at: string
           user_id: string
         }
@@ -1017,6 +1018,7 @@ export type Database = {
           exam_type?: string
           id?: string
           is_active?: boolean
+          plan_revision?: number
           updated_at?: string
           user_id: string
         }
@@ -1028,6 +1030,7 @@ export type Database = {
           exam_type?: string
           id?: string
           is_active?: boolean
+          plan_revision?: number
           updated_at?: string
           user_id?: string
         }
@@ -1300,6 +1303,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      plan_versions: {
+        Row: {
+          created_at: string
+          exam_setup_id: string
+          id: string
+          plan: NonNullable<Json>
+          revision: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exam_setup_id: string
+          id?: string
+          plan: NonNullable<Json>
+          revision: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          exam_setup_id?: string
+          id?: string
+          plan?: NonNullable<Json>
+          revision?: number
+          user_id?: string
+        }
+        Relationships: []
       }
       plan_weekly_v2: {
         Row: {
@@ -1872,8 +1903,10 @@ export type Database = {
           edited_at: string | null
           ended_at: string | null
           id: string
+          learning_result: Json | null
           mode: string
           notes: string | null
+          plan_block_id: string | null
           productivity_rating: number | null
           quality: string | null
           session_type: string | null
@@ -1895,8 +1928,10 @@ export type Database = {
           edited_at?: string | null
           ended_at?: string | null
           id?: string
+          learning_result?: Json | null
           mode?: string
           notes?: string | null
+          plan_block_id?: string | null
           productivity_rating?: number | null
           quality?: string | null
           session_type?: string | null
@@ -1917,8 +1952,10 @@ export type Database = {
           edited_at?: string | null
           ended_at?: string | null
           id?: string
+          learning_result?: Json | null
           mode?: string
           notes?: string | null
+          plan_block_id?: string | null
           productivity_rating?: number | null
           quality?: string | null
           session_type?: string | null
@@ -1930,6 +1967,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "study_sessions_plan_block_id_fkey"
+            columns: ["plan_block_id"]
+            isOneToOne: false
+            referencedRelation: "plan_block_v2"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "study_sessions_subject_id_fkey"
             columns: ["subject_id"]
@@ -2161,6 +2205,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_study_plan: {
+        Args: {
+          p_analysis: Json
+          p_exam_id: string
+          p_expected_revision: number
+          p_plan: Json
+          p_wizard?: Json
+        }
+        Returns: Json
+      }
       is_group_member: {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean

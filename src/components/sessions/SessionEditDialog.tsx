@@ -39,6 +39,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
   const [minutes, setMinutes] = useState<number>(getSessionSeconds(session) / 60 || 1 / 60);
   const [sessionType, setSessionType] = useState<string>(session?.session_type || "timer");
   const [quality, setQuality] = useState<string>(session?.quality || "good");
+  const [result,setResult]=useState(session?.learning_result || {});
   const [notes, setNotes] = useState<string>(session?.notes || "");
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
     setSessionType(session.session_type || "timer");
     setQuality(session.quality || "good");
     setNotes(session.notes || "");
+    setResult(session.learning_result || {});
   }, [session?.id]);
 
   const handleSave = async () => {
@@ -76,6 +78,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
           session_type: ["pomodoro", "focus", "custom"].includes(sessionType) ? sessionType : "custom",
           quality,
           notes,
+          learning_result: result,
         },
       });
       toast({ title: "✅ جلسه ویرایش شد" });
@@ -87,7 +90,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[400px] rounded-2xl">
+      <DialogContent className="max-w-[440px] rounded-lg max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-center">✏️ ویرایش جلسه</DialogTitle>
         </DialogHeader>
@@ -142,6 +145,7 @@ export function SessionEditDialog({ session, open, onOpenChange }: Props) {
             <label className="text-xs text-muted-foreground mb-1 block">یادداشت</label>
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="rounded-xl resize-none h-16 text-xs" placeholder="اختیاری..." />
           </div>
+          <div className="grid grid-cols-2 gap-2">{[{key:"pages",label:"صفحه انجام‌شده"},{key:"correct",label:"تست درست"},{key:"wrong",label:"تست غلط"},{key:"focus",label:"تمرکز از ۵"},{key:"difficulty",label:"سختی از ۵"}].map(f=><label key={f.key} className="text-xs text-muted-foreground">{f.label}<Input type="number" min={0} max={f.key==="focus" || f.key==="difficulty"?5:undefined} aria-label={f.label} value={result[f.key] ?? ""} onChange={e=>setResult({...result,[f.key]:e.target.value===""?undefined:Math.max(0,Number(e.target.value))})}/></label>)}</div>
           <Button onClick={handleSave} disabled={update.isPending} className="w-full rounded-xl gradient-primary text-primary-foreground h-10">
             {update.isPending ? "در حال ذخیره..." : "ذخیره تغییرات"}
           </Button>

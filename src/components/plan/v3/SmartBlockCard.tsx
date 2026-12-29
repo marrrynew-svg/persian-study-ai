@@ -1,99 +1,25 @@
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Check, Clock, FileText, ListChecks, RotateCcw, X, Sparkles, ChevronDown } from "lucide-react";
-import { useState } from "react";
-import { useUpdateBlockStatus } from "@/hooks/usePlanV2";
-import { blockTypeColor, blockTypeLabel } from "@/lib/planino/v3/planEngine";
-import { Link } from "react-router-dom";
-
-export function SmartBlockCard({ block, compact = false }: { block: any; compact?: boolean }) {
-  const update = useUpdateBlockStatus();
-  const [open, setOpen] = useState(false);
-  const isDone = block.status === "done";
-  const isSkipped = block.status === "skipped";
-  const color = blockTypeColor(block.block_type || "study");
-  const label = blockTypeLabel(block.block_type || "study");
-  const totalMin = block.study_minutes + block.review_minutes + block.recovery_minutes;
-
-  return (
-    <Card
-      className={`p-3 rounded-2xl border relative overflow-hidden ${
-        isDone ? "bg-emerald-500/5 border-emerald-500/30" : isSkipped ? "opacity-50" : "bg-card"
-      }`}
-      style={!isDone && !isSkipped ? { borderRightWidth: 4, borderRightColor: color } : {}}
-    >
-      <div className="flex items-start justify-between mb-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] px-2 py-0.5 rounded-full font-bold" style={{ background: `${color}22`, color }}>
-              {label}
-            </span>
-            {block.suggested_start_time && (
-              <span className="text-[11px] font-mono text-muted-foreground">
-                {block.suggested_start_time} – {block.suggested_end_time}
-              </span>
-            )}
-          </div>
-          <div className="font-bold text-sm truncate">{block.subject_name}</div>
-          {block.topic && <div className="text-xs text-muted-foreground truncate">{block.topic}</div>}
-        </div>
-        <div className="text-[10px] text-muted-foreground flex items-center gap-1 shrink-0">
-          <Clock className="w-3 h-3" /> {totalMin}′
-        </div>
-      </div>
-
-      {!compact && (
-        <>
-          <div className="flex flex-wrap gap-2 text-[11px] mb-2">
-            {block.pages > 0 && <Tag icon={FileText}>{block.pages} صفحه</Tag>}
-            {block.tests > 0 && <Tag icon={ListChecks}>{block.tests} تست</Tag>}
-            {block.review_minutes > 0 && <Tag icon={RotateCcw}>{block.review_minutes}′ مرور</Tag>}
-          </div>
-          {block.rationale && (
-            <button
-              onClick={() => setOpen(!open)}
-              className="text-[11px] text-primary/80 flex items-center gap-1 mb-2"
-            >
-              <Sparkles className="w-3 h-3" /> چرا این بلوک؟
-              <ChevronDown className={`w-3 h-3 transition ${open ? "rotate-180" : ""}`} />
-            </button>
-          )}
-          {open && block.rationale && (
-            <div className="text-[11px] bg-muted/40 rounded-lg p-2 mb-2 leading-relaxed">
-              {block.rationale}
-            </div>
-          )}
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant={isDone ? "secondary" : "default"}
-              className="flex-1 h-8 text-xs"
-              onClick={() => update.mutate({ blockId: block.id, status: "done", doneMinutes: block.study_minutes })}
-            >
-              <Check className="w-3 h-3 ml-1" /> انجام
-            </Button>
-            <Link to="/timer" className="flex-1">
-              <Button size="sm" variant="outline" className="w-full h-8 text-xs">شروع تایمر</Button>
-            </Link>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-8 w-8 p-0"
-              onClick={() => update.mutate({ blockId: block.id, status: "skipped" })}
-            >
-              <X className="w-3 h-3" />
-            </Button>
-          </div>
-        </>
-      )}
-    </Card>
-  );
-}
-
-function Tag({ icon: Icon, children }: { icon: any; children: any }) {
-  return (
-    <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted/50">
-      <Icon className="w-3 h-3" /> {children}
-    </div>
-  );
+import { useState } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Check, Clock, Play, Pencil, X, Lock, Unlock, ChevronDown, RotateCcw } from 'lucide-react';
+import { useUpdateBlockStatus } from '@/hooks/usePlanV2';
+import { useApplyPlanChange } from '@/hooks/usePlanV3';
+import { useSubjects } from '@/hooks/useSubjects';
+import { blockTypeLabel } from '@/lib/planino/v3/planEngine';
+import { blockMinutes } from '@/lib/performance';
+import { Link } from 'react-router-dom';
+export function SmartBlockCard({block,compact=false}:{block:any;compact?:boolean}) {
+ const update=useUpdateBlockStatus(),change=useApplyPlanChange(),subjects=useSubjects();
+ const [why,setWhy]=useState(false),[edit,setEdit]=useState(false),[start,setStart]=useState(''),[minutes,setMinutes]=useState(0),[topic,setTopic]=useState(''),[done,setDone]=useState(0);
+ const total=blockMinutes(block),isDone=block.status==='done';
+ const subject=subjects.data?.find(s=>s.name===block.subject_name);
+ const openEdit=()=>{setStart(block.suggested_start_time?.slice(0,5) || '09:00');setMinutes(total);setTopic(block.topic || '');setDone(block.done_minutes || 0);setEdit(true);};
+ const save=()=>{const [h,m]=start.split(':').map(Number),end=h*60+m+minutes;if(minutes<1||end>=1440)return;change.mutate({blockId:block.id,expectedUpdatedAt:block.updated_at,patch:{topic,study_minutes:block.block_type==='review'?0:minutes,review_minutes:block.block_type==='review'?minutes:0,recovery_minutes:0,suggested_start_time:start,suggested_end_time:`${String(Math.floor(end/60)).padStart(2,'0')}:${String(end%60).padStart(2,'0')}`}}, {onSuccess:()=>setEdit(false)});};
+ return <><Card className={`rounded-lg p-4 border-r-4 ${isDone?'border-r-success bg-success/5':'border-r-primary bg-card'}`}><div className="flex justify-between gap-3"><div className="min-w-0"><p className="text-xs text-primary mb-1">{blockTypeLabel(block.block_type || 'study')}{block.is_locked?' · قفل‌شده':''}</p><h3 className="font-bold break-words">{block.subject_name}</h3>{block.topic && <p className="text-xs text-muted-foreground mt-1">{block.topic}</p>}</div><div className="text-xs text-muted-foreground shrink-0 text-left"><p className="font-mono">{block.suggested_start_time?.slice(0,5)}–{block.suggested_end_time?.slice(0,5)}</p><p className="mt-2 flex items-center gap-1"><Clock className="w-3 h-3"/>{total} دقیقه</p></div></div><div className="flex gap-3 text-xs text-muted-foreground mt-3 flex-wrap">{block.pages>0 && <span>{block.pages} صفحه</span>}{block.tests>0 && <span>{block.tests} تست</span>}{block.done_minutes>0 && <span className="text-success">{block.done_minutes} دقیقه ثبت انجام</span>}</div>
+ {block.rationale && <><Button variant="link" size="sm" className="px-0 h-8 text-xs" onClick={()=>setWhy(!why)}>دلیل این بخش<ChevronDown className={why?'rotate-180':''}/></Button>{why && <p className="text-xs text-muted-foreground leading-7 mb-3">{block.rationale}</p>}</>}
+ <div className="flex flex-wrap gap-2 mt-3"><Button asChild size="sm" className="flex-1"><Link to={`/timer?block=${block.id}${subject?`&subject=${subject.id}`:''}`}><Play/>شروع</Link></Button><Button size="sm" variant="outline" disabled={update.isPending} onClick={()=>update.mutate({blockId:block.id,status:isDone?'pending':'done',doneMinutes:isDone?0:total})}>{isDone?<RotateCcw/>:<Check/>}{isDone?'برگردان':'انجام شد'}</Button><Button variant="ghost" size="icon-sm" title="ویرایش و ثبت انجام جزئی" onClick={openEdit}><Pencil/></Button><Button variant="ghost" size="icon-sm" title={block.is_locked?'باز کردن قفل':'قفل زمان'} disabled={change.isPending} onClick={()=>change.mutate({blockId:block.id,patch:{is_locked:!block.is_locked},expectedUpdatedAt:block.updated_at})}>{block.is_locked?<Unlock/>:<Lock/>}</Button><Button variant="ghost" size="icon-sm" title="فعلاً رد کن" disabled={update.isPending} onClick={()=>update.mutate({blockId:block.id,status:'skipped'})}><X/></Button></div>{update.error && <p role="alert" className="text-xs text-destructive mt-2">تغییر ثبت نشد؛ دوباره تلاش کن.</p>}</Card>
+ <Dialog open={edit} onOpenChange={setEdit}><DialogContent><DialogHeader><DialogTitle>{block.subject_name} · ویرایش برنامه</DialogTitle></DialogHeader><Label>مبحث<Input value={topic} onChange={e=>setTopic(e.target.value)}/></Label><div className="grid grid-cols-2 gap-3"><Label>شروع<Input type="time" value={start} onChange={e=>setStart(e.target.value)}/></Label><Label>مدت، دقیقه<Input type="number" min={1} value={minutes} onChange={e=>setMinutes(Number(e.target.value))}/></Label></div><Button disabled={change.isPending || minutes<1} onClick={save}>ذخیره زمان و مبحث</Button><div className="border-t border-border pt-3 space-y-2"><Label>انجام جزئی، دقیقه<Input type="number" min={0} max={total} value={done} onChange={e=>setDone(Math.max(0,Math.min(total,Number(e.target.value))))}/></Label><Button variant="outline" disabled={update.isPending} onClick={()=>update.mutate({blockId:block.id,status:done>=total?'done':'pending',doneMinutes:done},{onSuccess:()=>setEdit(false)})}>ثبت انجام جزئی</Button></div></DialogContent></Dialog></>;
 }

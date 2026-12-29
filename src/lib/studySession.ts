@@ -2,6 +2,8 @@ export type StudySessionMode = "timer" | "pomodoro" | "stopwatch" | "manual" | "
 
 export type StudySessionInput = {
   subject_id?: string | null;
+  plan_block_id?: string | null;
+  learning_result?: { pages?: number; correct?: number; wrong?: number; focus?: number; difficulty?: number } | null;
   started_at: string;
   ended_at: string;
   duration_seconds?: number;
@@ -46,6 +48,8 @@ export const normalizeStudySession = (session: StudySessionInput) => {
 
   return {
     subject_id: session.subject_id || null,
+    plan_block_id: session.plan_block_id || null,
+    learning_result: session.learning_result || null,
     started_at: session.started_at,
     ended_at: session.ended_at,
     duration_seconds: durationSeconds,

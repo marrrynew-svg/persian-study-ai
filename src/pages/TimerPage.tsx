@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useSubjects } from "@/hooks/useSubjects";
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Play, Pause, Square, RotateCcw, Maximize2, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useDailyV3 } from "@/hooks/usePlanV3";
+import { useSearchParams } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { createClientSessionId, formatStudyDuration, secondsBetween } from "@/lib/studySession";
 import { enqueueStudySession } from "@/lib/sessionQueue";
@@ -36,6 +38,11 @@ const DEFAULT_WORK_SECONDS = 25 * 60;
 export default function TimerPage() {
   const { data: subjects = [] } = useSubjects();
   const saveSession = useSaveSession();
+  const [params]=useSearchParams();
+  const {data:today}=useDailyV3();
+  const linkedBlock= today?.blocks?.find((b:any)=>b.id===params.get("block"));
+  const sessionId=useRef(createClientSessionId());
+  const savingRef=useRef(false);
   const { user } = useAuth();
   const addXP = useAddXP();
   const updateStreak = useUpdateStreak();
@@ -58,6 +65,7 @@ export default function TimerPage() {
   const [sessionsCompleted, setSessionsCompleted] = useState(0);
   const [saving, setSaving] = useState(false);
 
+  useEffect(()=>{if(!isRunning && params.get("subject")) setSubjectId(params.get("subject") || "");},[params,isRunning]);
   const elapsedSeconds = Math.max(
     0,
     pausedElapsedSeconds + (isRunning && startedAt ? secondsBetween(startedAt, new Date(nowMs).toISOString()) : 0),
@@ -121,17 +129,17 @@ export default function TimerPage() {
     await updateChallenge.mutateAsync({ challenge_type: "study_hours", increment: Math.max(1, Math.round(durationSeconds / 3600)) });
 
     if (sessionsCompleted === 0) {
-      await awardBadge.mutateAsync(BADGE_DEFINITIONS.find((b) => b.badge_type === "first_session")!).catch(() => {});
+      const badge=BADGE_DEFINITIONS.find(b=>b.badge_type==="first_session");if(badge)await awardBadge.mutateAsync(badge).catch(()=>{});
     }
 
     const currentStreak = (streakResult as any)?.streak || 0;
-    if (currentStreak >= 3) await awardBadge.mutateAsync(BADGE_DEFINITIONS.find((b) => b.badge_type === "streak_3")!).catch(() => {});
-    if (currentStreak >= 7) await awardBadge.mutateAsync(BADGE_DEFINITIONS.find((b) => b.badge_type === "streak_7")!).catch(() => {});
+    const badge3=BADGE_DEFINITIONS.find(b=>b.badge_type==="streak_3"); if (currentStreak >= 3 && badge3) await awardBadge.mutateAsync(badge3).catch(() => {});
+    const badge7=BADGE_DEFINITIONS.find(b=>b.badge_type==="streak_7"); if (currentStreak >= 7 && badge7) await awardBadge.mutateAsync(badge7).catch(() => {});
     return xpEarned;
   };
 
   const saveCurrentSession = async (reason: "stop" | "complete" | "interrupt" = "stop") => {
-    if (saving || isBreak) return false;
+    if (savingRef.current || saving || isBreak) return false;
     const endedAt = new Date().toISOString();
     const liveSeconds = startedAt ? secondsBetween(startedAt, endedAt) : 0;
     const durationSeconds = liveSeconds + pausedElapsedSeconds;
@@ -140,21 +148,26 @@ export default function TimerPage() {
       || pausedAt
       || new Date(Date.now() - durationSeconds * 1000).toISOString();
     console.info("SESSION_SAVING", { durationSeconds, reason, subjectId });
+    savingRef.current=true;
     setSaving(true);
     try {
-      await saveSession.mutateAsync({
+      const savedSession=await saveSession.mutateAsync({
         subject_id: subjectId || null,
+        plan_block_id: linkedBlock?.id || null,
         started_at: effectiveStart,
         ended_at: endedAt,
         duration_seconds: durationSeconds,
         mode,
         session_type: mode,
         source: "timer",
-        client_session_id: createClientSessionId(),
+        client_session_id: sessionId.current,
         completed: reason === "complete" || reason === "stop",
       });
       console.info("SESSION_SAVED", { durationSeconds, reason });
-      const xpEarned = await rewardSession(durationSeconds);
+      sessionId.current=createClientSessionId();
+      if ((savedSession as any)?.__queued) {toast({title:"جلسه روی همین دستگاه محفوظ موند؛ بعد از اتصال همگام می‌شه"});return true;}
+      let xpEarned=0;
+      try { xpEarned = await rewardSession(durationSeconds); } catch { /* Saved study is not lost when rewards fail. */ }
       setSessionsCompleted((prev) => prev + 1);
       toast({ title: `✅ ${formatStudyDuration(durationSeconds)} ذخیره شد · +${xpEarned} XP` });
       return true;
@@ -163,6 +176,7 @@ export default function TimerPage() {
       toast({ title: "جلسه محلی ذخیره شد؛ با برگشت اینترنت همگام می‌شود", variant: "destructive" });
       return false;
     } finally {
+      savingRef.current=false;
       setSaving(false);
     }
   };
